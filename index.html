@@ -560,6 +560,11 @@ document.addEventListener('DOMContentLoaded', function(){
 
   const projects=[
     // ---- NEW (from updated resume) ----
+    {id:'lecture-buddy',cat:'AI Tools',title:'Lecture Buddy — WebGPU Lecture Quizzes',
+     short:'Chrome extension that quizzes you on technical YouTube lectures like a friend who watched them too.',
+     desc:'A Manifest V3 Chrome extension that reads a lecture\'s transcript and talks it through with you: timestamp-grounded questions, hints and retries, "rewatch this moment" seeking, and free-form "wait, why?" chat. Questions can carry interactive figures (loss surfaces with live gradient descent, BFS/DFS graphs, matrix transforms, k-means) rendered with a custom WebGPU SDF renderer. The LLM runs on-device through WebLLM with schema-constrained decoding, or via the Claude / OpenAI-compatible APIs; answers to click-on-the-figure questions are solved numerically rather than trusted from the model.',
+     tags:['WebGPU','WGSL','WebLLM','XGrammar','Chrome MV3','LLM','EdTech'],
+     links:[{l:'Website',u:'https://sharveshsubhash.github.io/lecture-buddy-web/'},{l:'Live demo',u:'https://sharveshsubhash.github.io/lecture-buddy-web/#demo'},{l:'Install',u:'https://sharveshsubhash.github.io/lecture-buddy-web/#install'}],anim:'quiz'},
     {id:'drone-vslam',cat:'Robotics & Perception',title:'Intelligent Autonomous Drone — Semantic Visual SLAM',
      short:'A lean semantic Visual-SLAM stack with a memory layer for UAV-based industrial inspection.',
      desc:'Built for NUS\'s Intelligent Robotics Systems module on an F450 DJI drone with a Jetson Orin Nano and Pixhawk flight controller. An end-to-end perception and memory layer fusing Visual SLAM with semantics and a VLM — a novel lean vslam designed specifically for inspection after extensive experimentation, packaged as "semantic_vslam" with a Redis-backed memory layer and NanoOWL open-vocabulary detection. Simulated in Isaac Sim and Gazebo with QGroundControl.',
@@ -838,7 +843,7 @@ document.addEventListener('DOMContentLoaded', function(){
     document.getElementById('modal-vlabel').textContent=p.id.toUpperCase().replace(/-/g,'_');
     document.getElementById('modal-tags').innerHTML=p.tags.map(t=>`<span class="mt">${t}</span>`).join('');
     const lk=document.getElementById('modal-links');
-    lk.innerHTML=p.links.length?p.links.map(l=>`<a class="btn ${l.l.toLowerCase().includes('github')||l.l.toLowerCase().includes('package')?'btn-primary':'btn-ghost'}" href="${l.u}" target="_blank" rel="noopener">${l.l} ↗</a>`).join('')
+    lk.innerHTML=p.links.length?p.links.map(l=>`<a class="btn ${l.l.toLowerCase().includes('github')||l.l.toLowerCase().includes('package')||l.l.toLowerCase().includes('website')?'btn-primary':'btn-ghost'}" href="${l.u}" target="_blank" rel="noopener">${l.l} ↗</a>`).join('')
       :'<span style="font-family:JetBrains Mono,monospace;font-size:12px;color:var(--muted-2)">Individual / unpublished — no public repo</span>';
     modal.classList.add('open');document.body.style.overflow='hidden';
     if(window.ANIMS&&window.ANIMS[p.anim]){activeAnim=window.ANIMS[p.anim](mViz);}
@@ -1005,6 +1010,19 @@ document.addEventListener('DOMContentLoaded', function(){
       s.set(()=>{sps.forEach(sp=>{sp.position.x-=.02;if(sp.position.x<-14)sp.position.x=14;});});s.run();return s;},
 
     // ---- new project visualizers ----
+    quiz(c){const s=makeScene(c);s.cam.position.set(0,2.2,4.6);s.cam.lookAt(0,0,0);
+      // contour rings of an ill-conditioned bowl, a ball zig-zagging down it, and a floating question
+      const grp=new THREE.Group();s.sc.add(grp);
+      for(let k=1;k<=9;k++){const pts=[];for(let a=0;a<=64;a++){const th=a/64*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(th)*k*.5,0,Math.sin(th)*k*.3));}
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:k<3?A['--accent']:A['--dim'],transparent:true,opacity:.75-k*.06})));}
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,16,16),new THREE.MeshPhongMaterial({color:A['--warm'],emissive:A['--warm'],emissiveIntensity:.6}));grp.add(ball);
+      const tg=new THREE.BufferGeometry(),trail=new THREE.Line(tg,new THREE.LineBasicMaterial({color:A['--warm']}));grp.add(trail);
+      const q=new THREE.Sprite(new THREE.SpriteMaterial({map:label('Q: where does it converge?',512,72,26,'#cfe0db'),transparent:true}));q.scale.set(5,.7,1);q.position.set(0,1.45,0);s.sc.add(q);
+      let x=4.2,z=1.2,tl=[],t=0;
+      s.set(()=>{t++;grp.rotation.y=Math.sin(t*.004)*.35;
+        if(t%4===0){x-=.08*x;z-=1.85*z;if(Math.abs(x)<.03&&Math.abs(z)<.03){x=(Math.random()>.5?1:-1)*4.2;z=(Math.random()-.5)*2.4;tl=[];}
+          tl.push(x,.02,z*.6);if(tl.length>300)tl.splice(0,3);tg.setAttribute('position',new THREE.Float32BufferAttribute(tl,3));}
+        ball.position.set(x,.12,z*.6);q.material.opacity=.65+Math.sin(t*.03)*.35;});s.run();return s;},
     drone(c){const s=makeScene(c);s.cam.position.set(0,4,9);s.cam.lookAt(0,0,0);
       s.sc.add(new THREE.GridHelper(24,24,0x22433c,0x16302a));
       const drone=new THREE.Group();s.sc.add(drone);
